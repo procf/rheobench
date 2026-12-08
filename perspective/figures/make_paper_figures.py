@@ -259,25 +259,26 @@ def fig_certificate():
     ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(5e-3, 60); ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"steady $\sigma$ (Pa)")
     ax.legend(loc="lower right", fontsize=6.5); panel(ax, "c"); logminor(ax)
     # (d) start-up shear at lam*gdot = 100 as a log-log stress-strain curve; negative stresses are plotted as -sigma (dashed)
-    ax = axs[1, 1]; gdt = 100.0; tt = np.logspace(-4, np.log10(20.0), 400); tt[-1] = 20.0
+    ax = axs[1, 1]; gdt = 100.0; tt = np.logspace(-8, np.log10(20.0), 600); tt[-1] = 20.0
     tau = M.integrate("giesekus", dict(lam=1.0, eta_p=0.9, eta_s=0.1, alpha=0.3), lambda t_: M.shear_L(gdt), tt)
-    ax.plot(gdt * tt, tau[:, 0, 1] + 0.1 * gdt, color=K, lw=1.8, label="Giesekus (truth)")
+    ax.plot(gdt * tt, tau[:, 0, 1] + 0.1 * gdt, color=K, lw=1.8, label="Giesekus, total")
+    ax.plot(gdt * tt, tau[:, 0, 1], ":", color=K, lw=1.4, label="Giesekus, polymer")
     for k, c in show:
         cols, xi = Mk[k]["cols"], np.array(Mk[k]["xi"])
         f = lambda t_, y: [sum(x * y[0] ** TERMS[c_][0] * gdt ** TERMS[c_][1] for c_, x in zip(cols, xi))]
         blow = lambda t_, y: abs(y[0]) - 1e3; blow.terminal = True
-        sol = solve_ivp(f, (0, 20.0), [0.0], method="LSODA", t_eval=tt, rtol=1e-8, atol=1e-12, events=blow)
+        sol = solve_ivp(f, (0, 20.0), [0.0], method="LSODA", t_eval=tt, rtol=1e-10, atol=1e-14, events=blow)
         g, s_ = gdt * sol.t, sol.y[0]
         if sol.status != 0 or sol.t[-1] < 20.0:          # finite-time blow-up
             ax.plot(g, np.abs(s_), "-", color=c, label=rf"$k={k}$ (diverges)")
             ax.plot(g[-1], abs(s_[-1]), "x", color=c, ms=5, mew=1.2)
         elif s_[-1] < 0:
-            ax.plot(g, -s_, "--", color=c, label=rf"$k={k}$, negative: $-\sigma$ shown")
+            ax.plot(g, -s_, "--", color=c, label=rf"$k={k}$, $-\sigma$ (negative)")
         else:
             ax.plot(g, s_, "-", color=c, label=rf"$k={k}$")
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(1e-2, 2e3); ax.set_ylim(3e-2, 100)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(1e-5, 2e3); ax.set_ylim(3e-3, 100)
     ax.set_xlabel(r"strain $\gamma = \dot\gamma t$"); ax.set_ylabel(r"$|\sigma|$ (Pa)"); logminor(ax)
-    ax.legend(loc="lower right", fontsize=6.5, labelspacing=0.25)
+    ax.legend(loc="lower right", fontsize=6.3, labelspacing=0.2, handlelength=1.6, borderaxespad=0.2)
     ax.set_title(r"start-up, $\lambda\dot{\gamma}=100$ (not in training)", loc="right", fontsize=7, color="#555555")
     panel(ax, "d")
     fig.tight_layout(h_pad=1.2, w_pad=2.0); save(fig, OUT("fig_certificate"))
