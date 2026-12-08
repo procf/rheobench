@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+*.png
+# putty data are not redistributed (no licence stated)
+benchmark/data/experimental/corman2019_putties/*.xlsx

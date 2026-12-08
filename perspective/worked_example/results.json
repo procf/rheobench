@@ -1,0 +1,150 @@
+{
+  "fisher": {
+    "SAOS only": {
+      "n_obs": 50,
+      "crb_rel_std": "singular",
+      "cond": 1.5119071980682967e+304,
+      "weakest_direction": {
+        "lam": 0.0,
+        "eta_p": 0.0,
+        "eta_s": 0.0,
+        "alpha": 1.0
+      }
+    },
+    "Rheometer: SAOS + steady shear (eta, N1)": {
+      "n_obs": 100,
+      "crb_rel_std": {
+        "lam": 0.012158056055789573,
+        "eta_p": 0.009523706680623927,
+        "eta_s": 0.02069833317646731,
+        "alpha": 0.034982080401600994
+      },
+      "cond": 19.49310669435115,
+      "weakest_direction": {
+        "lam": 0.104,
+        "eta_p": -0.14,
+        "eta_s": 0.014,
+        "alpha": -0.985
+      }
+    },
+    "Rheometer + start-up shear": {
+      "n_obs": 200,
+      "crb_rel_std": {
+        "lam": 0.013366958165270757,
+        "eta_p": 0.010498767754864696,
+        "eta_s": 0.02152039149320471,
+        "alpha": 0.032447556238105385
+      },
+      "cond": 17.9101364522911,
+      "weakest_direction": {
+        "lam": -0.054,
+        "eta_p": 0.175,
+        "eta_s": -0.006,
+        "alpha": 0.983
+      }
+    },
+    "Rheometer + N2": {
+      "n_obs": 125,
+      "crb_rel_std": {
+        "lam": 0.011833257425624487,
+        "eta_p": 0.008083548485375033,
+        "eta_s": 0.022920440390882094,
+        "alpha": 0.020093430564640802
+      },
+      "cond": 8.643582159078523,
+      "weakest_direction": {
+        "lam": 0.088,
+        "eta_p": -0.074,
+        "eta_s": 0.991,
+        "alpha": 0.075
+      }
+    },
+    "Uniaxial extension start-up": {
+      "n_obs": 50,
+      "crb_rel_std": {
+        "lam": 0.03428189293978684,
+        "eta_p": 0.019460475106596563,
+        "eta_s": 0.027907188688405155,
+        "alpha": 0.02941448564008633
+      },
+      "cond": 30.42241564364505,
+      "weakest_direction": {
+        "lam": -0.731,
+        "eta_p": -0.325,
+        "eta_s": -0.287,
+        "alpha": -0.526
+      }
+    },
+    "Steady planar extension": {
+      "n_obs": 25,
+      "crb_rel_std": {
+        "lam": 0.20813230155577603,
+        "eta_p": 4.000860485547264,
+        "eta_s": 36.05071540591736,
+        "alpha": 1.5906958122943482
+      },
+      "cond": 28152102.52896725,
+      "weakest_direction": {
+        "lam": -0.005,
+        "eta_p": 0.11,
+        "eta_s": -0.993,
+        "alpha": 0.044
+      }
+    },
+    "Rheometer + uniaxial extension": {
+      "n_obs": 150,
+      "crb_rel_std": {
+        "lam": 0.013749310912666552,
+        "eta_p": 0.010513218475112319,
+        "eta_s": 0.021576308641104897,
+        "alpha": 0.025979801815832777
+      },
+      "cond": 11.132394296300467,
+      "weakest_direction": {
+        "lam": -0.101,
+        "eta_p": 0.252,
+        "eta_s": -0.24,
+        "alpha": 0.932
+      }
+    },
+    "Rheometer + flow cell": {
+      "n_obs": 150,
+      "crb_rel_std": {
+        "lam": 0.014125560967532091,
+        "eta_p": 0.010794360963465054,
+        "eta_s": 0.023388583752450915,
+        "alpha": 0.031413650207031546
+      },
+      "cond": 13.464824475823876,
+      "weakest_direction": {
+        "lam": 0.094,
+        "eta_p": -0.195,
+        "eta_s": 0.044,
+        "alpha": -0.975
+      }
+    },
+    "Flow cell (mixed flows, birefringence)": {
+      "n_obs": 50,
+      "crb_rel_std": {
+        "lam": 0.03702059339237845,
+        "eta_p": 0.0193816598537692,
+        "eta_s": 0.03565203618606841,
+        "alpha": 0.03443994190057986
+      },
+      "cond": 17.621678990021678,
+      "weakest_direction": {
+        "lam": -0.707,
+        "eta_p": -0.275,
+        "eta_s": -0.318,
+        "alpha": -0.568
+      }
+    }
+  },
+  "ptt_fit": {
+    "lam": 1.0008382737966286,
+    "eta_p": 0.8786850859182634,
+    "eta_s": 0.09188717683149153,
+    "eps": 0.17249527145771157
+  },
+  "ptt_rms": 0.10649787329241386
+}

@@ -1,0 +1,14 @@
+[
+ [
+  "Giesekus",
+  "T5 + flow cell (planar mixed flows)",
+  "FENE-P",
+  "RuntimeError('Unexpected istate in LSODA.')"
+ ],
+ [
+  "ePTT",
+  "T5 + flow cell (planar mixed flows)",
+  "Giesekus+slip",
+  "TimeoutError()"
+ ]
+]

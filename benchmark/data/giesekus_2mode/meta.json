@@ -1,0 +1,28 @@
+{
+ "fluid": "giesekus_2mode",
+ "modes": [
+  [
+   "giesekus",
+   {
+    "lam": 1.0,
+    "eta_p": 0.63,
+    "eta_s": 0.0,
+    "alpha": 0.3
+   }
+  ],
+  [
+   "giesekus",
+   {
+    "lam": 0.1,
+    "eta_p": 0.27,
+    "eta_s": 0.0,
+    "alpha": 0.3
+   }
+  ]
+ ],
+ "eta_s": 0.1,
+ "noise": 0.02,
+ "units": "Pa, s, Pa s",
+ "note": "stress components are total stresses; N1 = s11 - s22, N2 = s22 - s33",
+ "stretch_reach_of_training": 10.351611876961687
+}

@@ -1,0 +1,147 @@
+"""Redesigned results figures: stretch reach against error (fig_reach) and the structural-gain map (fig_gainmap).
+Same data and the same reductions as the earlier versions; only the presentation changed."""
+import json, os
+import numpy as np
+import matplotlib
+from matplotlib.ticker import FixedLocator, FixedFormatter, NullFormatter, LogLocator
+from style import *
+
+HERE = os.path.dirname(os.path.abspath(__file__)); WE = os.path.join(HERE, "..", "worked_example")
+J = lambda name: json.load(open(os.path.join(WE, name)))
+REACH_TINT = "#e3eef8"     # light blue: region covered by the training data (as in Fig. 3)
+LIGHT = "#b8b8b8"
+
+
+def factor_axis(ax, which, ticks):
+    """Log axis labelled with plain numbers (factors), not powers of ten."""
+    a = getattr(ax, which + "axis")
+    a.set_major_locator(FixedLocator(ticks)); a.set_major_formatter(FixedFormatter([f"{t:g}" for t in ticks]))
+    a.set_minor_locator(LogLocator(base=10, subs="auto", numticks=12)); a.set_minor_formatter(NullFormatter())
+
+
+def clean(ax):
+    ax.tick_params(which="both", top=False, right=False)
+    for sp in ("top", "right"): ax.spines[sp].set_visible(False)
+
+
+def fig_reach():
+    d = J("reach.json"); WT = np.array(d["targets"])
+
+    def worst(ref, t):
+        acc = [o for o in d["fits"] if o["ref"] == ref and o["train"] == t and o["misfit"] <= 0.15]
+        return np.exp(np.nanmax([np.abs(o["err"]) for o in acc], axis=0)) if acc else None
+
+    fig, (a, b) = plt.subplots(1, 2, figsize=(COL2, 2.95), gridspec_kw=dict(wspace=0.32))
+    # ---------------- (a)
+    sets = [("shear to 1", r"$\lambda\dot\gamma \leq 1$"), ("shear to 10", r"$\lambda\dot\gamma \leq 10$"),
+            ("shear to 100", r"$\lambda\dot\gamma \leq 10^2$"), ("shear to 1000", r"$\lambda\dot\gamma \leq 10^3$"),
+            ("shear to 100 + uniaxial to 10", r"+ uniaxial, $\lambda\dot\epsilon \leq 10$")]
+    cs = ramp(BLUES, 4) + [VERM]
+    a.axhline(2, color=LIGHT, lw=0.6, ls=(0, (4, 3)), zorder=0)
+    a.text(0.33, 2.08, "factor of 2", fontsize=6.3, color=GREY, va="bottom")
+    for (t, lab), c in zip(sets, cs):
+        R = d["reach"]["Giesekus"][t]; w = worst("Giesekus", t)
+        a.plot(WT, w, "-", color=c, lw=1.4, zorder=3)
+        a.plot(WT, w, "o", color=c, ms=3.0, mec="white", mew=0.5, zorder=4)
+        a.plot([R], [1.0], marker="^", color=c, ms=5.5, mec="white", mew=0.5, clip_on=False, zorder=5)
+        n = len({o["cand"] for o in d["fits"] if o["ref"] == "Giesekus" and o["train"] == t and o["misfit"] <= 0.15})
+        a.plot([], [], "-o", color=c, ms=3.0, mec="white", mew=0.5, label=lab + rf"   ($\mathrm{{Wi}}_s = {R:.2g}$, $n = {n}$)")
+    a.set_xscale("log"); a.set_yscale("log"); a.set_xlim(0.3, 400); a.set_ylim(1, 25)
+    factor_axis(a, "y", [1, 1.5, 2, 3, 5, 10, 20]); logminor(a, "x")
+    a.set_xlabel(r"target $\mathrm{Wi}_t = \lambda\dot\epsilon$ (uniaxial)"); a.set_ylabel("worst-case error factor")
+    leg = a.legend(loc="upper left", bbox_to_anchor=(-0.02, -0.22), title="training data (Giesekus reference); $n$: candidate forms within the cutoff",
+                   title_fontsize=6.5, fontsize=6.3, ncol=2, columnspacing=0.8, handlelength=1.4, borderaxespad=0.0, alignment="left")
+    a.text(0.03, 0.97, r"$\blacktriangle$ stretch reach $\mathrm{Wi}_s$ of each set", transform=a.transAxes, ha="left",
+           va="top", linespacing=1.1, fontsize=6.3, color=GREY)
+    clean(a); panel(a, "a", x=-0.17)
+
+    # ---------------- (b)
+    X, Y, E = [], [], []
+    for ref in ("Giesekus", "FENE-P", "ePTT"):
+        for t, R in d["reach"][ref].items():
+            w = worst(ref, t)
+            if w is None: continue
+            X += list(WT / R); Y += list(w); E += ["uniaxial" in t] * len(w)
+    X, Y, E = np.array(X), np.array(Y), np.array(E); ok = np.isfinite(Y)
+    b.axvspan(1e-2, 1, color=REACH_TINT, lw=0, zorder=0)
+    b.text(0.88, 1.015, "within reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=BLUE, ha="right", va="bottom")
+    b.text(1.14, 1.015, "beyond reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=GREY, ha="left", va="bottom")
+    b.scatter(X[ok & ~E], Y[ok & ~E], s=10, marker="o", facecolor="none", edgecolor="#9a9a9a", lw=0.6, zorder=2, label="shear only")
+    b.scatter(X[ok & E], Y[ok & E], s=13, marker="^", facecolor=VERM, edgecolor="white", lw=0.3, alpha=0.9, zorder=3, label="shear + uniaxial")
+    edges = np.logspace(-2, 3.5, 12)
+    for sel, col, lab, band in [(~E, K, "median, shear only", True), (E, VERM, "median, shear + uniaxial", False)]:
+        cen, med, q1, q3 = [], [], [], []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            m = ok & sel & (X >= lo) & (X < hi)
+            if m.sum() >= 3:
+                cen.append(np.sqrt(lo * hi)); med.append(np.median(Y[m])); q1.append(np.percentile(Y[m], 25)); q3.append(np.percentile(Y[m], 75))
+        if band: b.fill_between(cen, q1, q3, color=K, alpha=0.10, lw=0, zorder=1, label="IQR, shear only")
+        b.plot(cen, med, color=col, lw=1.6, zorder=4, label=lab)
+    m = ok & ~E & (X > 1); p = np.polyfit(np.log(X[m]), np.log(Y[m]), 1)
+    xx = np.logspace(0, 3.4, 20)
+    b.plot(xx, np.exp(p[1]) * xx ** p[0], color=BLUE, lw=1.0, ls=(0, (5, 2.5)), zorder=4, label=rf"fit, shear only, $\mathcal{{R}}>1$: $\propto\mathcal{{R}}^{{{p[0]:.2f}}}$")
+    print("Fig4b fit (shear only, R>1):", p[0], m.sum())
+    b.plot([1, 1], [1, 100], color=K, lw=0.6, ls=":", zorder=1)
+    b.set_xscale("log"); b.set_yscale("log"); b.set_xlim(1e-2, 3e3); b.set_ylim(1, 100)
+    factor_axis(b, "y", [1, 3, 10, 30, 100]); logminor(b, "x")
+    b.set_xlabel(r"reach ratio $\mathcal{R} = \mathrm{Wi}_t/\mathrm{Wi}_s$"); b.set_ylabel("worst-case error factor")
+    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")]
+    b.legend([h[i] for i in order], [l[i] for i in order], loc="upper left", bbox_to_anchor=(-0.02, -0.22), ncol=2, columnspacing=0.8, title="training data", title_fontsize=6.5, alignment="left", fontsize=6.3, handlelength=1.6, borderaxespad=0.1)
+    clean(b); panel(b, "b", x=-0.17)
+    save(fig, os.path.join(HERE, "fig_reach"))
+
+
+def fig_gainmap():
+    g = J("gainmap.json"); fam = J("family_results.json")
+    s = np.array(g["s"]); wi = np.array(g["wis"]); F = np.exp(np.nanmax(np.array([g["grid"][r] for r in g["grid"]]), axis=0))
+    o = np.argsort(s); s = s[o]; F = F[:, o]
+    fig = plt.figure(figsize=(COL1, 4.9))
+    ax = fig.add_axes([0.17, 0.555, 0.62, 0.39]); cax = fig.add_axes([0.82, 0.555, 0.03, 0.39])
+    bx = fig.add_axes([0.17, 0.085, 0.78, 0.33])
+    # ---------------- (a)
+    lev = [1, 1.25, 1.5, 2, 3, 5, 10, 20, 40]
+    cmap = matplotlib.colormaps["YlOrRd"]
+    cols = [cmap(x) for x in np.linspace(0.0, 0.8, len(lev) - 1)]
+    cm = matplotlib.colors.ListedColormap(cols); norm = matplotlib.colors.BoundaryNorm(lev, cm.N)
+    cf = ax.contourf(s, wi, np.clip(F, 1, 39.9), levels=lev, cmap=cm, norm=norm)
+    cs_ = ax.contour(s, wi, F, levels=[2, 5, 10], colors=K, linewidths=0.6)
+    ax.clabel(cs_, fmt=lambda v: rf"{v:g}$\times$", fontsize=6.3, inline=True, inline_spacing=3,
+              manual=[(0.6, 2.3), (0.6, 10.0), (0.6, 31.0)])
+    for y in (3.9, 12.1): ax.axhline(y, color=BLUE, lw=0.8, ls=(0, (4, 2)))
+    ax.text(-0.96, 6.9, "stretch reach of the\nshear training data", fontsize=6.3, color=BLUE, va="center", linespacing=1.05)
+    ax.set_yscale("log"); ax.set_xlim(-1, 1); ax.set_ylim(wi[0], wi[-1]); logminor(ax, "y")
+    ax.set_xticks([-1, -0.5, 0, 0.5, 1]); ax.set_xticklabels(["$-1$\nequibiaxial", "", "0\nplanar", "", "1\nuniaxial"], fontsize=6.8)
+    for t, h in zip(ax.get_xticklabels(), ("left", "center", "center", "center", "right")): t.set_horizontalalignment(h)
+    ax.set_xlabel(r"flow type, $s$*", labelpad=3); ax.set_ylabel(r"$\mathrm{Wi} = \lambda\dot\epsilon_1$")
+    ax.tick_params(which="both", top=False, right=False)
+    cb = fig.colorbar(cf, cax=cax, ticks=[1, 1.5, 2, 3, 5, 10, 20, 40], spacing="uniform")
+    cb.ax.set_yticklabels(["1", "1.5", "2", "3", "5", "10", "20", "40"]); cb.ax.tick_params(labelsize=6.5, length=2, width=0.6)
+    cb.set_label("worst-case error factor", fontsize=7); cb.outline.set_linewidth(0.6)
+    panel(ax, "a", x=-0.27, y=1.03)
+    # ---------------- (b)
+    WE_T = np.array([1, 3, 10, 30, 100.0])
+    sets = [("T1 rheometer (SAOS + eta + N1)", r"SAOS, $\eta$, $N_1$", K, "-", "o"),
+            ("T2 + start-up shear", "+ start-up shear", GREY, "-", "s"),
+            ("T3 + N2", r"+ $N_2$", BLUE, "-", "D"),
+            ("T4 + uniaxial start-up (lam*edot <= 3)", r"+ uniaxial, $\lambda\dot\epsilon \leq 3$", VERM, "-", "^"),
+            ("T5 + flow cell (planar mixed flows)", "+ planar mixed flow", ORANGE, "-", "v")]
+    bx.axvspan(0.8, 3.85, color=REACH_TINT, lw=0, zorder=0)
+    bx.text(0.86, 80, "within the stretch\nreach of the shear\ndata, all fluids", fontsize=6.3, color=BLUE, va="top", linespacing=1.05)
+    # Candidate classes exclude the reference's own class. For the FENE-P reference they also exclude the
+    # linear PTT model: in steady homogeneous flow, lPTT with eps = 1/b obeys the same equations as FENE-P
+    # (fitted to the FENE-P fluid it returns eps = 0.020 = 1/b with zero misfit and zero error), so it is the
+    # reference in disguise, not a competitor. It never sets the worst case; the curves are identical with it.
+    for t, lab, c, ls, mk in sets:
+        worst = np.zeros(WE_T.size)
+        for r in ["Giesekus", "FENE-P", "ePTT"]:
+            for o_ in fam:
+                if o_["ref"] == r and o_["train"] == t and o_["misfit"] <= 0.15 and not (r == "FENE-P" and o_["cand"] == "lPTT"):
+                    worst = np.maximum(worst, np.abs(o_["err_uni"]))
+        bx.plot(WE_T, np.exp(worst), ls, color=c, lw=1.2 if c != K else 1.6, marker=mk, ms=3.6, mec="white", mew=0.5, label=lab, zorder=3)
+    bx.set_xscale("log"); bx.set_yscale("log"); bx.set_xlim(0.8, 130); bx.set_ylim(1, 100)
+    factor_axis(bx, "y", [1, 2, 5, 10, 20, 50, 100]); factor_axis(bx, "x", [1, 3, 10, 30, 100])
+    bx.set_xlabel(r"target uniaxial $\lambda\dot\epsilon$"); bx.set_ylabel("worst-case error factor")
+    bx.legend(loc="upper left", bbox_to_anchor=(0.36, 1.0), title="training data", title_fontsize=6.8, fontsize=6.5,
+              handlelength=1.6, borderaxespad=0.1, alignment="left", frameon=True, facecolor="white", edgecolor="none", framealpha=1.0)
+    clean(bx); panel(bx, "b", x=-0.2, y=1.03)
+    save(fig, os.path.join(HERE, "fig_gainmap"))

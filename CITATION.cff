@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use RheoBench, please cite the Perspective below and the original source of every experimental data set you use."
+title: "RheoBench v0"
+version: "0.1.0"
+authors:
+  - family-names: Jamali
+    given-names: Safa
+    affiliation: Northeastern University
+license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Jamali
+      given-names: Safa
+  title: "Rheology after the viscometric era"
+  journal: "Journal of Rheology"
+  year: 2026
+  notes: "Perspective, submitted"

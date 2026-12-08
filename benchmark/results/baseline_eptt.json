@@ -1,0 +1,33 @@
+{
+ "model": "ePTT fitted to steady shear + SAOS",
+ "fluid": "giesekus_1mode",
+ "certificate": {
+  "dissipation_nonnegative": true,
+  "flow_curve_monotonic": true,
+  "startup_shear_bounded": true,
+  "uniaxial_bounded": true,
+  "frame_invariant": true
+ },
+ "scores": {
+  "steady_uniaxial": {
+   "relL2": 0.6387821787736373,
+   "worst_factor": 11.31737714797382,
+   "sign_errors": 0
+  },
+  "steady_planar": {
+   "relL2": 0.6124477491931203,
+   "worst_factor": 9.864799457968648,
+   "sign_errors": 0
+  },
+  "startup_uniaxial": {
+   "relL2": 0.5666360557334427,
+   "worst_factor": 3.229634198136917,
+   "sign_errors": 0
+  },
+  "startup_shear_high": {
+   "relL2": 0.08594653815210965,
+   "worst_factor": 1.2140160470809684,
+   "sign_errors": 0
+  }
+ }
+}

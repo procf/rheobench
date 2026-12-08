@@ -1,0 +1,20 @@
+{
+ "q00": "clean",
+ "q01": "clean",
+ "q02": "slip",
+ "q03": "clean",
+ "q04": "inertia",
+ "q05": "slip",
+ "q06": "slip",
+ "q07": "clean",
+ "q08": "inertia",
+ "q09": "edge_fracture",
+ "q10": "clean",
+ "q11": "inertia",
+ "q12": "inertia",
+ "q13": "inertia",
+ "q14": "edge_fracture",
+ "q15": "inertia",
+ "q16": "clean",
+ "q17": "clean"
+}
