@@ -258,43 +258,28 @@ def fig_certificate():
     ax.text(1.3e-2, 20, "training range", fontsize=6.5, color=GREY)
     ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(5e-3, 60); ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"steady $\sigma$ (Pa)")
     ax.legend(loc="lower right", fontsize=6.5); panel(ax, "c"); logminor(ax)
-    ax = axs[1, 1]; t, s = d["startup_true"]["100.0"]; ax.plot(t, s, color=K, lw=1.8, label="Giesekus (truth)")
+    # (d) start-up shear at lam*gdot = 100 as a log-log stress-strain curve; negative stresses are plotted as -sigma (dashed)
+    ax = axs[1, 1]; gdt = 100.0; tt = np.logspace(-4, np.log10(20.0), 400); tt[-1] = 20.0
+    tau = M.integrate("giesekus", dict(lam=1.0, eta_p=0.9, eta_s=0.1, alpha=0.3), lambda t_: M.shear_L(gdt), tt)
+    ax.plot(gdt * tt, tau[:, 0, 1] + 0.1 * gdt, color=K, lw=1.8, label="Giesekus (truth)")
     for k, c in show:
-        tt, ss = map(np.array, Mk[k]["startup"]["100.0"])
-        if Mk[k]["bounded"]["100.0"]:
-            ax.plot(tt, ss, color=c, label=rf"$k={k}$")
+        cols, xi = Mk[k]["cols"], np.array(Mk[k]["xi"])
+        f = lambda t_, y: [sum(x * y[0] ** TERMS[c_][0] * gdt ** TERMS[c_][1] for c_, x in zip(cols, xi))]
+        blow = lambda t_, y: abs(y[0]) - 1e3; blow.terminal = True
+        sol = solve_ivp(f, (0, 20.0), [0.0], method="LSODA", t_eval=tt, rtol=1e-8, atol=1e-12, events=blow)
+        g, s_ = gdt * sol.t, sol.y[0]
+        if sol.status != 0 or sol.t[-1] < 20.0:          # finite-time blow-up
+            ax.plot(g, np.abs(s_), "-", color=c, label=rf"$k={k}$ (diverges)")
+            ax.plot(g[-1], abs(s_[-1]), "x", color=c, ms=5, mew=1.2)
+        elif s_[-1] < 0:
+            ax.plot(g, -s_, "--", color=c, label=rf"$k={k}$, negative: $-\sigma$ shown")
         else:
-            ax.plot([], [], color=c, ls=":", label=rf"$k={k}$ (diverges)")
-    ax.axhline(0, color=GREY, lw=0.6)
-    ax.set_xlabel(r"$t/\lambda$"); ax.set_ylabel(r"$\sigma$ (Pa)"); ax.set_ylim(-25, 100); ax.set_xlim(0, 20); ax.set_yticks([-20, 0, 20, 40])
-    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.50), fontsize=6.5, ncol=3, labelspacing=0.25, columnspacing=1.0, handlelength=1.5); ax.set_title(r"start-up, $\lambda\dot{\gamma}=100$ (not in training)", loc="right", fontsize=7, color="#555555")
+            ax.plot(g, s_, "-", color=c, label=rf"$k={k}$")
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(1e-2, 2e3); ax.set_ylim(3e-2, 100)
+    ax.set_xlabel(r"strain $\gamma = \dot\gamma t$"); ax.set_ylabel(r"$|\sigma|$ (Pa)"); logminor(ax)
+    ax.legend(loc="lower right", fontsize=6.5, labelspacing=0.25)
+    ax.set_title(r"start-up, $\lambda\dot{\gamma}=100$ (not in training)", loc="right", fontsize=7, color="#555555")
     panel(ax, "d")
-    # inset: signed steady states of each learned model at the target rate, and the one start-up reaches
-    ins = ax.inset_axes([0.40, 0.62, 0.58, 0.34]); gdt = 100.0
-    rows = [("truth", K, None)] + [(rf"$k={k}$", c, k) for k, c in show]
-    for iy, (lab, c, k) in enumerate(rows):
-        y = len(rows) - 1 - iy
-        if k is None:
-            ins.plot(s[-1], y, "o", color=c, ms=4, zorder=3); reached = s[-1]
-        else:
-            co = np.zeros(6)
-            for cc, x in zip(Mk[k]["cols"], Mk[k]["xi"]): i, j = TERMS[cc]; co[i] += x * gdt ** j
-            P = np.polynomial.Polynomial(co); dP = P.deriv()
-            rts = [r.real for r in P.roots() if abs(r.imag) < 1e-8 * max(1, abs(r))]
-            end = Mk[k]["startup"]["100.0"][1]; reached = end[-1] if (end and Mk[k]["bounded"]["100.0"]) else None
-            for r in rts:
-                stab = dP(r) < 0
-                if abs(r) > 60:
-                    ins.annotate(f"{r:.1e}".replace("e+0", r"$\times10^{") + "}$", xy=(60, y), xytext=(38, y), fontsize=6, color=c, va="center",
-                                 arrowprops=dict(arrowstyle="->", color=c, lw=0.7)); continue
-                ins.plot(r, y, "o", color=c, mfc=c if stab else "white", ms=4, mew=0.9, zorder=3)
-            if reached is not None:
-                ins.plot(reached, y, "o", mfc="none", mec=K, ms=8, mew=0.7, zorder=4)
-    ins.axvline(0, color=GREY, lw=0.5); ins.set_xlim(-30, 60); ins.set_ylim(-0.7, len(rows) - 0.3)
-    ins.set_yticks(range(len(rows))[::-1], [r[0] for r in rows], fontsize=6)
-    for tl, (lab, c, k) in zip(ins.get_yticklabels(), rows): tl.set_color(c)
-    ins.tick_params(labelsize=6, length=2, top=False); ins.set_xlabel(r"steady $\sigma$ at $\lambda\dot\gamma=100$ (Pa)", fontsize=6, labelpad=1)
-
     fig.tight_layout(h_pad=1.2, w_pad=2.0); save(fig, OUT("fig_certificate"))
 
 
