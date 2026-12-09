@@ -8,6 +8,8 @@ python make_paper_figures.py              # all eight figures
 python make_paper_figures.py reach        # one figure
 ```
 
+Messages from fontTools about font subsetting or timestamps are harmless.
+
 To recompute a result from scratch, run its script from inside `worked_example/`, for example `python reach.py`. The fits in `family.py` and `reach.py` use eight processes and take the longest.
 
 All reference fluids are homogeneous-flow models integrated with LSODA (`models.py`). We checked the solver against:
@@ -25,7 +27,7 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 | 4 | Stretch reach against worst-case error | `results_figs.fig_reach` | `reach.json` | `reach.py` |
 | 5 | Structural-gain schematic | `schematic_figs.fig_gain_schematic` | numbers from `gain.json` | `gain.py` |
 | 6 | Where rheometer data determine the response | `results_figs.fig_gainmap` | `gainmap.json`, `family_results.json` | `gainmap.py`, `family.py` |
-| 7 | Artifacts exam items | `fig_artifacts.py` | computed in the script | see also `../benchmark/artifacts.py` |
+| 7 | Artifacts exam items | `make_paper_figures.fig_artifacts` | computed in the function | see also `../benchmark/artifacts.py` |
 | 8 | Certifying learned constitutive models | `make_paper_figures.fig_certificate` | `certificate.json` | `certificate.py` |
 
 ## Numbers in the text
@@ -46,7 +48,7 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 - **Worst-case error factor** (Figs. 4 and 6): the largest exp|ln(fit/reference)| over the admissible candidates. A perfect prediction scores 1.
 - **Structural gain** (`gain.py`): the spread Δ of ln η_E over the admissible set, with the reference included, divided by the tolerance δ = 0.15. A divergent or sign-changing prediction makes 𝒜 unbounded.
 - **Candidate classes.**
-  - The six classes are Giesekus, exponential PTT, linear PTT, FENE-P, and Giesekus and exponential PTT with wall slip.
+  - The six classes are Giesekus, exponential PTT, linear PTT, FENE-P, and Giesekus and exponential PTT with Gordon–Schowalter slip (non-affine deformation, not wall slip).
   - A class is never a candidate for a reference fluid from its own family.
   - For the FENE-P reference, the linear PTT class is also excluded. In steady homogeneous flow, linear PTT with ε = 1/b obeys the same equations as FENE-P. Fitted to the FENE-P fluid, it returns ε = 0.020 = 1/b with zero misfit and zero error in every steady flow. It is therefore the reference in disguise, not a competing model. It is excluded from the worst-case error of Figs. 4 and 6. The structural gain keeps it in the admissible set, where it coincides with the reference and leaves Δ unchanged.
   - The exclusion does not change Fig. 6, because a candidate with zero error never sets the worst case. It matters only for which training sets appear in Fig. 4b: with uniaxial training data up to λε̇ = 10 or 30, no other class fits the FENE-P fluid within the cutoff.

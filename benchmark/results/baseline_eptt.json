@@ -10,21 +10,25 @@
  },
  "scores": {
   "steady_uniaxial": {
+   "diverged": false,
    "relL2": 0.6387821787736373,
    "worst_factor": 11.31737714797382,
    "sign_errors": 0
   },
   "steady_planar": {
+   "diverged": false,
    "relL2": 0.6124477491931203,
    "worst_factor": 9.864799457968648,
    "sign_errors": 0
   },
   "startup_uniaxial": {
+   "diverged": false,
    "relL2": 0.5666360557334427,
    "worst_factor": 3.229634198136917,
    "sign_errors": 0
   },
   "startup_shear_high": {
+   "diverged": false,
    "relL2": 0.08594653815210965,
    "worst_factor": 1.2140160470809684,
    "sign_errors": 0

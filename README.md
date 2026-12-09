@@ -41,7 +41,14 @@ python make_paper_figures.py        # regenerate Figs. 1-8 from the saved result
 
 ## Scoring your own model
 
-A model is any function `stress(L_of_t, t_eval)` that returns the total stress tensor (n_t × 3 × 3) for a homogeneous flow with velocity-gradient history `L(t)`, starting from rest. Closed-form models, learned operators, and simulation surrogates are scored in the same way. Train only on the tier-0 files and score on the held-out files. See [benchmark/README.md](benchmark/README.md) for the file formats and the reporting rules.
+A model is a function `stress(L_of_t, t_eval)`, or an object with a `.stress(L_of_t, t_eval)` method, that returns the total stress tensor (n_t × 3 × 3) for a homogeneous flow with velocity-gradient history `L(t)`, starting from rest. Closed-form models, learned operators, and simulation surrogates are scored in the same way. Train only on the tier-0 files, then:
+
+```bash
+cd benchmark
+python rheobench.py score examples/submission_example.py:model --fluid all
+```
+
+[benchmark/examples/submission_example.py](benchmark/examples/submission_example.py) is a working template. See [benchmark/README.md](benchmark/README.md) for the conventions, the file formats, and the reporting rules.
 
 Every entry reports:
 - the training and held-out protocols;
@@ -54,7 +61,7 @@ Every entry reports:
 
 [perspective/README.md](perspective/README.md) maps each figure and each number in the text to the script and the saved result it comes from. Results are saved as JSON, so the figures regenerate in seconds. Re-running the model fits (`family.py`, `reach.py`) takes considerably longer.
 
-## Licences
+## Licenses
 
 - Code: MIT ([LICENSE](LICENSE)).
 - Synthetic data, the artifacts exam, and saved results: CC BY 4.0.
@@ -71,4 +78,4 @@ We especially welcome:
 - thixotropic and aging fluids for tier 1;
 - resolved complex flows for tiers 3 and 4.
 
-Open an issue that describes the data and its licence before you submit a pull request.
+Open an issue that describes the data and its license before you submit a pull request.

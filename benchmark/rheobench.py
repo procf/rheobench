@@ -1,6 +1,6 @@
 """RheoBench v0: a small, runnable benchmark for learned constitutive models.
 
-A model is any object with a method
+A model is an object with a method (or a plain function with the same signature)
     stress(L_of_t, t_eval) -> array (n_t, 3, 3)
 returning the total stress for a homogeneous flow with velocity-gradient tensor L(t), starting from
 rest at t = 0. Everything else here is built on that one interface, so learned operators, closed-form
@@ -10,7 +10,9 @@ v0 covers tiers 0 (material point) and 2 (flow type) of the proposed benchmark, 
 exam. Reference fluids are synthetic with known answers; experimental entries are the next step.
 
   python rheobench.py generate    -> writes data/ (training sets and held-out targets, clean and noisy)
-  python rheobench.py baseline    -> scores two baseline models and writes results/
+  python rheobench.py baseline    -> scores the ePTT baseline and writes results/
+  python rheobench.py score examples/submission_example.py:model [--fluid giesekus_1mode|all] [--out file.json]
+                                  -> certificate, stretch reach, and held-out errors for your model
 """
 import json, os, sys
 import numpy as np
@@ -85,6 +87,40 @@ def run_protocol(model, spec):
     return out
 
 
+# ---------------------------------------------------------------- submissions
+class _Wrapped:
+    def __init__(self, f, eta_s=0.0):
+        self._f, self.eta_s = f, eta_s
+
+    def stress(self, Lfun, t):
+        return self._f(Lfun, t)
+
+
+def as_model(m):
+    """Accept either an object with .stress(L_of_t, t_eval) or a plain function stress(L_of_t, t_eval).
+    An optional attribute eta_s (Pa s) is the solvent viscosity subtracted when the stretch reach is computed."""
+    if hasattr(m, "stress"):
+        return m
+    if callable(m):
+        return _Wrapped(m, getattr(m, "eta_s", 0.0))
+    raise TypeError("a model must be a function stress(L_of_t, t_eval) or an object with a .stress method")
+
+
+def load_model(target):
+    """'path/to/file.py:name' or 'module:name' -> the model object (or function) called name."""
+    import importlib, importlib.util
+    path, _, name = target.rpartition(":")
+    if not path:
+        raise SystemExit("give the model as file.py:name, e.g. examples/submission_example.py:model")
+    if path.endswith(".py"):
+        spec = importlib.util.spec_from_file_location("submission", os.path.abspath(path))
+        mod = importlib.util.module_from_spec(spec); sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
+        spec.loader.exec_module(mod)
+    else:
+        mod = importlib.import_module(path)
+    return as_model(getattr(mod, name))
+
+
 # ---------------------------------------------------------------- metrics
 def stretch_reach(model, rates, lam):
     """Stretch Weissenberg number of a set of steady shear rates: lam * max (gdot/2) sin 2 chi_p, with
@@ -101,7 +137,7 @@ def stretch_reach(model, rates, lam):
 
 def certificate(model):
     """Physical pass criteria that need no reference answer (Table III of the Perspective)."""
-    rep = {}
+    model = as_model(model); rep = {}
     # non-negative dissipation in steady shear
     sig = np.array([model.stress(shear(g), np.array([60.0]))[-1][0, 1] for g in np.logspace(-2, 2, 9)])
     rep["dissipation_nonnegative"] = bool(np.all(sig * np.logspace(-2, 2, 9) >= 0))
@@ -120,18 +156,44 @@ def certificate(model):
     return rep
 
 
-def score(model, truth_dir):
-    """Errors on held-out targets: pointwise (relative L2) and physical (factor at each rate)."""
-    res = {}
-    for name, spec in TARGET.items():
+def score(model, truth_dir, specs=None):
+    """Errors on held-out targets: pointwise (relative L2) and physical (factor at each rate).
+    A prediction that is not finite (or raises) is reported as diverged, with null errors, so the
+    result is always valid JSON."""
+    model = as_model(model); res = {}
+    for name, spec in (TARGET if specs is None else specs).items():
         truth = json.load(open(os.path.join(truth_dir, name + ".json")))["clean"]
-        pred = run_protocol(model, spec)
-        key = [k for k in truth[0] if k not in ("rate", "t", "amp", "gdot")][0]
-        tv = np.concatenate([np.atleast_1d(r[key]) for r in truth]); pv = np.concatenate([np.atleast_1d(r[key]) for r in pred])
-        res[name] = dict(relL2=float(np.linalg.norm(pv - tv) / np.linalg.norm(tv)),
+        key = [k for k in truth[0] if k not in ("rate", "t", "amp", "gdot")][0]   # s12 for shear and LAOS
+        tv = np.concatenate([np.atleast_1d(r[key]) for r in truth])
+        try:
+            pred = run_protocol(model, spec)
+            pv = np.concatenate([np.atleast_1d(r[key]) for r in pred])
+        except Exception as e:
+            res[name] = dict(diverged=True, relL2=None, worst_factor=None, sign_errors=None, error=repr(e)[:200]); continue
+        ok = np.isfinite(pv)
+        if not ok.all() or np.max(np.abs(pv)) > 1e12:
+            res[name] = dict(diverged=True, relL2=None, worst_factor=None,
+                             sign_errors=int(np.sum(np.sign(pv[ok]) != np.sign(tv[ok]))), nonfinite=int((~ok).sum()))
+            continue
+        res[name] = dict(diverged=False, relL2=float(np.linalg.norm(pv - tv) / np.linalg.norm(tv)),
                          worst_factor=float(np.exp(np.max(np.abs(np.log(np.abs(pv) / np.abs(tv) + 1e-300))))),
                          sign_errors=int(np.sum(np.sign(pv) != np.sign(tv))))
     return res
+
+
+def report(model, fluid):
+    """Everything an entry reports for one reference fluid (artifacts exam aside: see artifacts.py)."""
+    model = as_model(model); d = os.path.join(DATA, fluid)
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    ws = meta["stretch_reach_of_training"]
+    wt = {n: [s_["rates"][0], s_["rates"][-1]] for n, s_ in TARGET.items() if s_["kind"] in ("uniax", "planar")}
+    return dict(fluid=fluid,
+                training=list(TRAIN), held_out=list(TARGET),
+                stretch_reach_of_training=round(ws, 2),
+                reach_ratio_of_targets={n: [round(a / ws, 2), round(b / ws, 2)] for n, (a, b) in wt.items()},
+                certificate=certificate(model),
+                training_fit=score(model, d, TRAIN),   # a held-out score means little if the training data are not fitted
+                scores=score(model, d))
 
 
 # ---------------------------------------------------------------- generate data
@@ -160,7 +222,7 @@ def generate(noise=0.02, seed=0):
 
 # ---------------------------------------------------------------- baselines
 class ScalarLearned:
-    """Baseline 2: a scalar sparse-regression model d sigma12/dt = sum xi_j sigma^p gdot^q (shear only).
+    """Example (not scored by `baseline`): a scalar sparse-regression model d sigma12/dt = sum xi_j sigma^p gdot^q (shear only).
     It has no tensorial structure, so it can only be scored on shear targets."""
     def __init__(self, terms, xi):
         self.terms, self.xi = terms, np.array(xi)
@@ -187,5 +249,34 @@ def baseline():
     print(json.dumps(rep, indent=1))
 
 
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(description="RheoBench v0", formatter_class=argparse.RawDescriptionHelpFormatter,
+                                 epilog="example:\n  python rheobench.py score examples/submission_example.py:model --fluid all")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("generate", help="(re)create data/ from the reference fluids")
+    sub.add_parser("baseline", help="score the ePTT baseline on the Giesekus fluid -> results/")
+    sc = sub.add_parser("score", help="score your model: certificate, stretch reach, held-out errors")
+    sc.add_argument("model", help="file.py:name or module:name (a function stress(L_of_t, t_eval) or an object with .stress)")
+    sc.add_argument("--fluid", default="giesekus_1mode", help="one of %s, or all" % ", ".join(FLUIDS))
+    sc.add_argument("--out", help="write the report to this JSON file")
+    a = ap.parse_args(argv)
+    if a.cmd == "generate":
+        generate()
+    elif a.cmd == "baseline":
+        baseline()
+    else:
+        model = load_model(a.model)
+        fluids = list(FLUIDS) if a.fluid == "all" else [a.fluid]
+        for f in fluids:
+            if f not in FLUIDS:
+                raise SystemExit("unknown fluid %r; choose from %s or all" % (f, ", ".join(FLUIDS)))
+        rep = [report(model, f) for f in fluids]
+        txt = json.dumps(rep if len(rep) > 1 else rep[0], indent=1)
+        print(txt)
+        if a.out:
+            open(a.out, "w").write(txt + "\n")
+
+
 if __name__ == "__main__":
-    {"generate": generate, "baseline": baseline}[sys.argv[1]]()
+    main(sys.argv[1:])

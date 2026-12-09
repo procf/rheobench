@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 *.png
-# putty data are not redistributed (no licence stated)
+# putty data are not redistributed (no license stated)
 benchmark/data/experimental/corman2019_putties/*.xlsx

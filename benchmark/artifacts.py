@@ -2,8 +2,9 @@
 
 Each item is a measurement an autonomous system might be given, together with the instrument and
 sample metadata a careful rheologist would have. The task is to decide, for each item, whether it is
-clean or which artifact contaminates it. Labels are in data/artifacts/labels.json; a submission is a
-dict {item_id: label}, scored by score(submission).
+clean or which artifact contaminates it. A submission is a JSON dict {item_id: label} with labels from
+clean, inertia, slip, edge_fracture, scored by `python artifacts.py score answers.json`.
+The answers are in data/artifacts/labels.json, so v0 is scored on trust: do not read that file.
 
 Artifacts (v0): instrument inertia in SAOS, wall slip in parallel plates, edge fracture in cone-plate.
 """
@@ -64,6 +65,17 @@ def score(submission):
     return dict(accuracy=hit / len(labels), artifacts_read_as_physics=missed)
 
 
+LABELS = ("clean", "inertia", "slip", "edge_fracture")
+
+
 if __name__ == "__main__":
-    make()
-    print("all-clean submission:", score({q: "clean" for q in json.load(open(os.path.join(OUT, "labels.json")))}))
+    import sys
+    if len(sys.argv) == 3 and sys.argv[1] == "score":       # python artifacts.py score answers.json
+        sub = json.load(open(sys.argv[2]))
+        bad = sorted({v for v in sub.values() if v not in LABELS})
+        if bad:
+            raise SystemExit("unknown labels %s; use %s" % (bad, ", ".join(LABELS)))
+        print(json.dumps(score(sub), indent=1))
+    else:
+        make()
+        print("all-clean submission:", score({q: "clean" for q in json.load(open(os.path.join(OUT, "labels.json")))}))
