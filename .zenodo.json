@@ -1,0 +1,10 @@
+{
+  "title": "RheoBench v0: a benchmark for learned constitutive models of complex fluids",
+  "upload_type": "software",
+  "description": "<p>RheoBench v0, released with the Perspective \"Rheology after the viscometric era\" (J. Rheol., submitted). It contains four synthetic reference fluids (Giesekus, FENE-P, exponential PTT, and a two-mode Giesekus fluid) with training data, held-out targets in extension and high-rate start-up, and runnable scoring that reports the constitutive certificate, the stretch reach of the training data, the training fit, and held-out errors; an artifacts exam of 18 items; four experimental entries as data; and the code and saved results for every figure and number in the Perspective.</p><p>Code: MIT license. Synthetic data, the artifacts exam, and saved results: CC BY 4.0. Experimental entries remain under their original terms (see DATA_LICENSE.md).</p>",
+  "creators": [{"name": "Jamali, Safa", "affiliation": "Northeastern University"}],
+  "license": "MIT",
+  "version": "v0",
+  "keywords": ["rheology", "constitutive models", "machine learning", "benchmark", "viscoelasticity", "extensional flow"],
+  "related_identifiers": [{"identifier": "https://github.com/procf/rheobench", "relation": "isSupplementTo", "scheme": "url"}]
+}

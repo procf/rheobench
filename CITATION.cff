@@ -2,15 +2,13 @@ cff-version: 1.2.0
 message: "If you use RheoBench, please cite the Perspective below and the original source of every experimental data set you use."
 title: "RheoBench v0"
 version: "0"
-date-released: 2026-12-08
+date-released: 2026-12-09
 repository-code: "https://github.com/procf/rheobench"
 authors:
   - family-names: Jamali
     given-names: Safa
     affiliation: Northeastern University
-license:
-  - MIT
-  - CC-BY-4.0
+license: MIT
 preferred-citation:
   type: article
   authors:
