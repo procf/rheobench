@@ -1,8 +1,12 @@
 # RheoBench
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24995030.svg)](https://doi.org/10.5281/zenodo.24995030)
+
 A runnable benchmark for learned constitutive models of complex fluids, and the code for every figure of the Perspective
 
 > S. Jamali, "Rheology after the viscometric era," *J. Rheol.* (submitted, 2026).
+
+RheoBench v0, the version used in the Perspective, is archived at Zenodo, [doi:10.5281/zenodo.24995030](https://doi.org/10.5281/zenodo.24995030). [doi:10.5281/zenodo.24995029](https://doi.org/10.5281/zenodo.24995029) always resolves to the latest version.
 
 This is version 0. It is deliberately small. Its purpose is to fix the interface, the reporting format, and the physical pass criteria, so that others can add fluids, flows, and experimental data to a common structure.
 
