@@ -1,0 +1,30 @@
+[
+ {
+  "ref": "Giesekus",
+  "train": "O1 + OSP (Wi = 1, 10, 100)",
+  "cand": "FENE-P",
+  "scale": 0.01,
+  "misfit": 0.282,
+  "params": {
+   "lam": 1.257,
+   "eta_p": 0.761,
+   "eta_s": 0.0973,
+   "b": 3.0003
+  },
+  "note": "Same misfit (0.282) from all three starting values of b. The fit drives b to its lower bound of 3, where start-up uniaxial extension fails in LSODA, so no extension error is recorded. Rejected at the 0.15 cutoff, so it does not enter the worst-case factor."
+ },
+ {
+  "ref": "Giesekus",
+  "train": "O1 + OSP (Wi = 1, 10, 100)",
+  "cand": "FENE-P",
+  "scale": 0.1,
+  "note": "LSODA failure in start-up uniaxial extension after the fit, as in the 0.01 Pa run (b driven to its lower bound); misfit not recorded."
+ },
+ {
+  "ref": "Giesekus",
+  "train": "O2 + OSP (Wi = 1, 10)",
+  "cand": "FENE-P",
+  "scale": 0.1,
+  "note": "No result after 600 s; not resolved. In the 0.01 Pa run this candidate was rejected with misfit 0.18."
+ }
+]

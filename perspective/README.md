@@ -41,6 +41,7 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 | Sensitivity of the reach trend (cutoff, per-fluid exponents, Spearman correlations) | `reach_sensitivity.py` | `reach_sensitivity.json` |
 | Stretch reach of the polystyrene solution of Nguyen *et al.* (2015) | `real_reach.py` | `real_reach.json` |
 | Exponential shear (King *et al.*): stretch reach versus steady shear (UCM reach λα + 1/2; shear-thinning fluids match steady shear at the same peak rate), and the six-model family test with exponential-shear training sets E1–E3 and a steady-shear-to-Wi = 1000 control S3 (`python expshear_compare.py 0.15`) | `expshear_reach.py`, `expshear_family.py`, `expshear_compare.py` | `expshear_reach.json`, `expshear_family_E1_E2.json`, `expshear_family_E3_S3.json` |
+| Parallel and orthogonal superposition: moduli by linearization about steady shear (`python superposition.py --check` verifies the low-frequency limits η and dσ/dγ̇), and the six-model family test with superposition training sets P1, O1, O2 at two scales of the signed logarithm (`python superposition_compare.py 0.15 [cons]`) | `superposition.py`, `superposition_compare.py` | `superposition_family.json`, `superposition_family_cons.json`, `superposition_skipped.json` |
 | ePTT baseline: certificate passed, 9 % error in high-rate start-up, factor of 11 in uniaxial extension | `../benchmark/rheobench.py baseline` | `../benchmark/results/baseline_eptt.json` |
 
 ## Conventions
