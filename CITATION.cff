@@ -3,7 +3,7 @@ message: "If you use RheoBench, please cite the Perspective below and the origin
 title: "RheoBench"
 version: "0.1"
 date-released: 2026-12-21
-doi: 10.5281/zenodo.24995030
+doi: 10.5281/zenodo.25497532
 repository-code: "https://github.com/procf/rheobench"
 authors:
   - family-names: Jamali
