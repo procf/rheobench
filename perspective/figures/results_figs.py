@@ -65,8 +65,8 @@ def fig_reach():
             X += list(WT / R); Y += list(w); E += ["uniaxial" in t] * len(w)
     X, Y, E = np.array(X), np.array(Y), np.array(E); ok = np.isfinite(Y)
     b.axvspan(1e-2, 1, color=REACH_TINT, lw=0, zorder=0)
-    b.text(0.88, 1.015, "within reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=BLUE, ha="right", va="bottom")
-    b.text(1.14, 1.015, "beyond reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=GREY, ha="left", va="bottom")
+    b.text(0.88, 0.975, "within reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=BLUE, ha="right", va="top")
+    b.text(1.14, 0.975, "beyond reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=GREY, ha="left", va="top")
     b.scatter(X[ok & ~E], Y[ok & ~E], s=10, marker="o", facecolor="none", edgecolor="#9a9a9a", lw=0.6, zorder=2, label="shear only")
     b.scatter(X[ok & E], Y[ok & E], s=13, marker="^", facecolor=VERM, edgecolor="white", lw=0.3, alpha=0.9, zorder=3, label="shear + uniaxial")
     edges = np.logspace(-2, 3.5, 12)
@@ -85,12 +85,18 @@ def fig_reach():
     b.plot([1, 1], [1, 100], color=K, lw=0.6, ls=":", zorder=1)
     # training sets that reject every incorrect candidate form (no admissible alternative), at a factor of 1
     xr = np.concatenate(RJ) if RJ else np.array([])
-    b.plot(xr, np.ones_like(xr), "D", color=GREEN, ms=3.2, mec="white", mew=0.4, clip_on=False, zorder=6,
-           label="every incorrect form rejected")
+    # sets with no surviving alternative have no worst-case error: show them in a strip above the axis, not at 1
+    st = b.inset_axes([0, 1.03, 1, 0.09], sharex=b)
+    st.plot(xr, np.zeros_like(xr), "D", color=GREEN, ms=3.2, mec="white", mew=0.4, zorder=6)
+    st.set_ylim(-1, 1); st.set_yticks([]); st.set_facecolor("#f4f4f4")
+    st.tick_params(axis="x", which="both", bottom=False, top=False, labelbottom=False)
+    for sp in st.spines.values(): sp.set_visible(False)
+    st.text(0.985, 0.5, "no alternative left", transform=st.transAxes, fontsize=6.3, color=GREEN, va="center", ha="right")
+    b.plot([], [], "D", color=GREEN, ms=3.2, mec="white", mew=0.4, ls="", label="no alternative left (strip above)")
     b.set_xscale("log"); b.set_yscale("log"); b.set_xlim(1e-2, 3e3); b.set_ylim(1, 100)
     factor_axis(b, "y", [1, 3, 10, 30, 100]); logminor(b, "x")
     b.set_xlabel(r"reach ratio $\mathcal{R} = \mathrm{Wi}_t/\mathrm{Wi}_s$"); b.set_ylabel("worst-case error factor")
-    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")] + [l.index("every incorrect form rejected")]
+    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")] + [l.index("no alternative left (strip above)")]
     b.legend([h[i] for i in order], [l[i] for i in order], loc="upper left", bbox_to_anchor=(-0.02, -0.22), ncol=2, columnspacing=0.8, title="training data", title_fontsize=6.5, alignment="left", fontsize=6.3, handlelength=1.6, borderaxespad=0.1)
     clean(b); panel(b, "b", x=-0.17)
     save(fig, os.path.join(HERE, "fig_reach"))
