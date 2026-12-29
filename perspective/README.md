@@ -27,8 +27,9 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 | 4 | Stretch reach against worst-case error | `results_figs.fig_reach` | `reach.json` | `reach.py` |
 | 5 | Structural-gain schematic | `schematic_figs.fig_gain_schematic` | numbers from `gain.json` | `gain.py` |
 | 6 | Where rheometer data determine the response | `results_figs.fig_gainmap` | `gainmap.json`, `family_results.json` | `gainmap.py`, `family.py` |
-| 7 | Artifacts exam items | `make_paper_figures.fig_artifacts` | computed in the function | see also `../benchmark/artifacts.py` |
-| 8 | Certifying learned constitutive models | `make_paper_figures.fig_certificate` | `certificate.json` | `certificate.py` |
+| 7 | What each kind of data adds (stretch, flow type, stress component, deformation history) | `results_figs.fig_protocols` | `family_results.json`, `expshear_family_E1_E2.json`, `expshear_family_E3_S3.json`, `superposition_family.json`, `superposition_family_cons.json` | `family.py`, `expshear_family.py`, `superposition_compare.py` |
+| 8 | Artifacts exam items | `make_paper_figures.fig_artifacts` | computed in the function | see also `../benchmark/artifacts.py` |
+| 9 | Certifying learned constitutive models (fit to the polymer stress, solvent subtracted; the earlier fit to the total stress is kept in `certificate_total_stress.json`) | `make_paper_figures.fig_certificate` | `certificate.json` | `certificate.py` |
 
 ## Numbers in the text
 
@@ -39,6 +40,7 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 | Oldroyd 8-constant family, the UCM reach cap Wi_s = Wi/(2√(1+Wi²)), the UCM/LCM pair | `oldroyd8.py` | `oldroyd8.json` |
 | Structural gain 𝒜 (Giesekus 𝒜 ≈ 16 at λε̇ = 100; 3–4 at λε̇ = 1 and 16–22 at λε̇ = 100 over three fluids) | `gain.py` | `gain.json` |
 | Sensitivity of the reach trend (cutoff, per-fluid exponents, Spearman correlations) | `reach_sensitivity.py` | `reach_sensitivity.json` |
+| Controls for the reach trend: Spearman correlations of the error with Wi_t, Wi_t/Wi_max, and the reach ratio ℛ; leave-one-fluid-out prediction; fixed-target correlations; hinge fit (breakpoint ℛ ≈ 0.7); training sets that reject every incorrect form | `reach_controls.py` | `reach_controls.json` |
 | Stretch reach of the polystyrene solution of Nguyen *et al.* (2015) | `real_reach.py` | `real_reach.json` |
 | Exponential shear (King *et al.*): stretch reach versus steady shear (UCM reach λα + 1/2; shear-thinning fluids match steady shear at the same peak rate), and the six-model family test with exponential-shear training sets E1–E3 and a steady-shear-to-Wi = 1000 control S3 (`python expshear_compare.py 0.15`) | `expshear_reach.py`, `expshear_family.py`, `expshear_compare.py` | `expshear_reach.json`, `expshear_family_E1_E2.json`, `expshear_family_E3_S3.json` |
 | Parallel and orthogonal superposition: moduli by linearization about steady shear (`python superposition.py --check` verifies the low-frequency limits η and dσ/dγ̇), and the six-model family test with superposition training sets P1, O1, O2 at two scales of the signed logarithm (`python superposition_compare.py 0.15 [cons]`) | `superposition.py`, `superposition_compare.py` | `superposition_family.json`, `superposition_family_cons.json`, `superposition_skipped.json` |

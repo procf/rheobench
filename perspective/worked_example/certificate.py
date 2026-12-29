@@ -4,7 +4,8 @@ A known fluid (single-mode Giesekus, lam = 1 s, eta_p = 0.9, eta_s = 0.1 Pa s, a
 probed in LAOS at omega = 1 rad/s and gamma_0 = 0.1, 1, 3. Learned scalar models of the form used
 in sparse identification of rheological equations,
     d sigma/dt = sum_j xi_j theta_j(sigma, gdot),
-are fitted to the shear stress with a library of odd polynomial terms up to fifth order (odd so that
+are fitted to the polymer shear stress (the total stress minus the known solvent stress eta_s*gdot, so that
+the solvent term eta_s*d(gdot)/dt, which no term sigma^i gdot^j can represent, does not enter) with a library of odd polynomial terms up to fifth order (odd so that
 the models respect sigma -> -sigma, gdot -> -gdot). Models with k = 1..12 terms are obtained by
 greedy forward selection. For each we compute:
   - the training error and a two-part description length L(k) = (n/2) log2(RSS/n) + (k/2) log2 n;
@@ -41,7 +42,8 @@ def laos(g0):
     s = tau[:, 0, 1] + P["eta_s"] * gd
     keep = t > 4 * 2 * np.pi / W                       # discard start-up transient
     rng = np.random.default_rng(int(10 * g0) + 1)
-    s = s * (1 + NOISE * rng.standard_normal(s.size))  # relative measurement noise
+    s = s * (1 + NOISE * rng.standard_normal(s.size))  # relative measurement noise on the total stress
+    s = s - P["eta_s"] * gd                            # subtract the known solvent stress: learn the polymer stress
     # derivative from a smoothing fit of the noisy signal (Savitzky-Golay)
     from scipy.signal import savgol_filter
     dt = t[1] - t[0]
@@ -102,7 +104,7 @@ def startup(m, wi, T=20.0):
 
 
 gds = np.logspace(-2, np.log10(30), 30)
-ss_true = M.steady_shear("giesekus", P, gds)[:, 0] * gds
+ss_true = (M.steady_shear("giesekus", P, gds)[:, 0] - P["eta_s"]) * gds   # polymer stress
 WIS = [1.0, 3.0, 10.0, 30.0, 100.0]
 out = dict(terms=NAMES, amps=AMPS, gds=gds.tolist(), flow_true=ss_true.tolist(), models=[])
 for m in models_k:
@@ -120,6 +122,7 @@ for m in models_k:
 for w in WIS:
     t = np.linspace(0, 20, 200)
     tau = M.integrate("giesekus", P, lambda tt: M.shear_L(w), t)
-    out.setdefault("startup_true", {})[str(w)] = [t.tolist(), (tau[:, 0, 1] + P["eta_s"] * w).tolist()]
+    out.setdefault("startup_true", {})[str(w)] = [t.tolist(), tau[:, 0, 1].tolist()]   # polymer stress
 out["lissajous"] = {str(a): [d[1].tolist()[::4], d[0].tolist()[::4]] for a, d in zip(AMPS, data)}
+out["stress"] = "polymer (solvent subtracted); certificate_total_stress.json holds the earlier fit to the total stress"
 json.dump(out, open("certificate.json", "w"))

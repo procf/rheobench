@@ -56,11 +56,12 @@ def fig_reach():
     clean(a); panel(a, "a", x=-0.17)
 
     # ---------------- (b)
-    X, Y, E = [], [], []
+    X, Y, E, RJ = [], [], [], []
     for ref in ("Giesekus", "FENE-P", "ePTT"):
         for t, R in d["reach"][ref].items():
             w = worst(ref, t)
-            if w is None: continue
+            if w is None:
+                RJ.append(WT / R); continue
             X += list(WT / R); Y += list(w); E += ["uniaxial" in t] * len(w)
     X, Y, E = np.array(X), np.array(Y), np.array(E); ok = np.isfinite(Y)
     b.axvspan(1e-2, 1, color=REACH_TINT, lw=0, zorder=0)
@@ -82,10 +83,14 @@ def fig_reach():
     b.plot(xx, np.exp(p[1]) * xx ** p[0], color=BLUE, lw=1.0, ls=(0, (5, 2.5)), zorder=4, label=rf"fit, shear only, $\mathcal{{R}}>1$: $\propto\mathcal{{R}}^{{{p[0]:.2f}}}$")
     print("Fig4b fit (shear only, R>1):", p[0], m.sum())
     b.plot([1, 1], [1, 100], color=K, lw=0.6, ls=":", zorder=1)
+    # training sets that reject every incorrect candidate form (no admissible alternative), at a factor of 1
+    xr = np.concatenate(RJ) if RJ else np.array([])
+    b.plot(xr, np.ones_like(xr), "D", color=GREEN, ms=3.2, mec="white", mew=0.4, clip_on=False, zorder=6,
+           label="every incorrect form rejected")
     b.set_xscale("log"); b.set_yscale("log"); b.set_xlim(1e-2, 3e3); b.set_ylim(1, 100)
     factor_axis(b, "y", [1, 3, 10, 30, 100]); logminor(b, "x")
     b.set_xlabel(r"reach ratio $\mathcal{R} = \mathrm{Wi}_t/\mathrm{Wi}_s$"); b.set_ylabel("worst-case error factor")
-    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")]
+    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")] + [l.index("every incorrect form rejected")]
     b.legend([h[i] for i in order], [l[i] for i in order], loc="upper left", bbox_to_anchor=(-0.02, -0.22), ncol=2, columnspacing=0.8, title="training data", title_fontsize=6.5, alignment="left", fontsize=6.3, handlelength=1.6, borderaxespad=0.1)
     clean(b); panel(b, "b", x=-0.17)
     save(fig, os.path.join(HERE, "fig_reach"))
@@ -145,3 +150,53 @@ def fig_gainmap():
               handlelength=1.6, borderaxespad=0.1, alignment="left", frameon=True, facecolor="white", edgecolor="none", framealpha=1.0)
     clean(bx); panel(bx, "b", x=-0.2, y=1.03)
     save(fig, os.path.join(HERE, "fig_gainmap"))
+
+
+def fig_protocols():
+    """Worst-case error in uniaxial extension at lam*edot = 100 for training protocols grouped by what they add:
+    stretch, flow type, or deformation history. Same family, cutoff, and exclusions as Figs. 4 and 6."""
+    fam = J("family_results.json") + J("expshear_family_E1_E2.json") + J("expshear_family_E3_S3.json") + J("superposition_family.json")
+    cons = J("superposition_family_cons.json")
+    rows = [("standard rheometer data", None),
+            (r"SAOS, $\eta$, $N_1$ ($\lambda\dot\gamma\leq10^2$)", ("T1 rheometer (SAOS + eta + N1)", fam)),
+            ("more stretch", None),
+            (r"shear to $\lambda\dot\gamma=10^3$", ("S3 control: steady shear to Wi = 1000", fam)),
+            ("another flow type", None),
+            (r"+ uniaxial start-up ($\lambda\dot\epsilon\leq3$)", ("T4 + uniaxial start-up (lam*edot <= 3)", fam)),
+            (r"+ planar mixed flows", ("T5 + flow cell (planar mixed flows)", fam)),
+            ("another stress component", None),
+            (r"+ $N_2$", ("T3 + N2", fam)),
+            ("richer deformation history", None),
+            (r"+ start-up shear", ("T2 + start-up shear", fam)),
+            (r"+ exponential shear, $\lambda\alpha\leq1$", ("E2 + exponential shear (lam*a = 0.1, 0.3, 1)", fam)),
+            (r"+ exponential shear, $\lambda\alpha=3, 10$", ("E3 + exponential shear (lam*a = 3, 10)", fam)),
+            (r"+ orthogonal superposition", ("O1 + OSP (Wi = 1, 10, 100)", fam)),
+            (r"+ parallel superposition", ("P1 + PSP (Wi = 1, 10, 100)", fam)),
+            (r"   same, moduli $<0.1$ Pa down-weighted", ("P1 + PSP (Wi = 1, 10, 100)", cons))]
+    refs = [("Giesekus", BLUE, "o", -0.18), ("FENE-P", ORANGE, "s", 0.0), ("ePTT", VERM, "^", 0.18)]
+    fig, ax = plt.subplots(figsize=(COL1, 4.8))
+    y, ticks, labs = 0.0, [], []
+    for lab, spec in rows:
+        if spec is None:
+            y -= 0.5; ax.text(-0.03, y, lab, fontsize=6.6, color=GREY, style="italic", va="center", ha="right",
+                              transform=matplotlib.transforms.blended_transform_factory(ax.transAxes, ax.transData)); y -= 0.6
+            continue
+        train, src = spec
+        for ref, c, mk, dy in refs:
+            acc = [o for o in src if o["ref"] == ref and o["train"] == train and o["misfit"] <= 0.15
+                   and not (ref == "FENE-P" and o["cand"] == "lPTT") and o["cand"] != ref]
+            if acc:
+                ax.plot(np.exp(max(abs(o["err_uni"][4]) for o in acc)), y + dy, mk, color=c, ms=4.2, mec="white", mew=0.4, zorder=3)
+            else:
+                ax.plot(1.0, y + dy, mk, color=c, mfc="white", ms=4.2, mew=0.9, clip_on=False, zorder=4)
+        ticks.append(y); labs.append(lab); y -= 1.0
+    ax.set_yticks(ticks); ax.set_yticklabels(labs, fontsize=6.6); ax.set_ylim(y + 0.4, 0.2)
+    ax.set_xscale("log"); ax.set_xlim(1, 30); factor_axis(ax, "x", [1, 2, 3, 5, 10, 20, 30])
+    ax.axvline(2, color=LIGHT, lw=0.6, ls=(0, (4, 3)), zorder=0)
+    ax.set_xlabel(r"worst-case error factor in $\eta_E$ at $\lambda\dot\epsilon=100$")
+    for ref, c, mk, _ in refs:
+        ax.plot([], [], mk, color=c, ms=4.2, mec="white", mew=0.4, label=ref + " reference")
+    ax.plot([], [], "o", color=GREY, mfc="white", ms=4.2, mew=0.9, label="open: every incorrect form rejected")
+    ax.legend(loc="upper left", bbox_to_anchor=(-0.02, -0.13), ncol=2, fontsize=6.2, handletextpad=0.3, columnspacing=0.8, borderaxespad=0.0)
+    ax.yaxis.set_ticks_position("none"); clean(ax)
+    save(fig, os.path.join(HERE, "fig_protocols"))

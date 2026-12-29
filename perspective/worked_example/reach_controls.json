@@ -1,0 +1,109 @@
+{
+ "n_points": 160,
+ "spearman": {
+  "Wi_t": {
+   "all": 0.726178427079892,
+   "shear only": 0.8437399110401388,
+   "with uniaxial": 0.5873192343197341
+  },
+  "Wi_t/Wi_max": {
+   "all": 0.6933726235674904,
+   "shear only": 0.7442596511138265,
+   "with uniaxial": 0.5873192343197341
+  },
+  "Wi_t/Wi_s (R)": {
+   "all": 0.7616585035942983,
+   "shear only": 0.7768041237113401,
+   "with uniaxial": 0.7248328568999675
+  }
+ },
+ "leave_one_fluid_out": {
+  "Wi_t": {
+   "Giesekus": 0.370207538806127,
+   "FENE-P": 0.428467761134049,
+   "ePTT": 0.5209941941489523
+  },
+  "Wi_t/Wi_max": {
+   "Giesekus": 0.5500758015842268,
+   "FENE-P": 0.49675212189052875,
+   "ePTT": 0.6906253327898526
+  },
+  "Wi_t/Wi_s (R)": {
+   "Giesekus": 0.5024143151505597,
+   "FENE-P": 0.5192682220994934,
+   "ePTT": 0.7476651731295478
+  }
+ },
+ "fixed_target": {
+  "1": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.18882369116513353
+  },
+  "2.28": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.3383720545679193
+  },
+  "5.18": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.48338864938274184
+  },
+  "11.8": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.5679816630247216
+  },
+  "26.8": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.5694922525540428
+  },
+  "61.1": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.5861087373765745
+  },
+  "139": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.5770452002006482
+  },
+  "316": {
+   "n": 20,
+   "spearman_err_vs_Wi_s": 0.638979370902812
+  }
+ },
+ "hinge": {
+  "Wi_t": {
+   "breakpoint": 1.4972760522985253,
+   "slope_beyond": 0.47702960878485773,
+   "rss_hinge": 91.20250428078502,
+   "rss_line": 91.65888369409842
+  },
+  "Wi_t/Wi_max": {
+   "breakpoint": 0.020657728276703338,
+   "slope_beyond": 0.3274917027986742,
+   "rss_hinge": 100.3629475237872,
+   "rss_line": 104.20132644266695
+  },
+  "Wi_t/Wi_s (R)": {
+   "breakpoint": 0.7255031787795311,
+   "slope_beyond": 0.4722379386792504,
+   "rss_hinge": 78.10342890356793,
+   "rss_line": 85.57108503552382
+  }
+ },
+ "rejected_sets": [
+  [
+   "FENE-P",
+   "shear to 100 + uniaxial to 10"
+  ],
+  [
+   "FENE-P",
+   "shear to 100 + uniaxial to 30"
+  ],
+  [
+   "ePTT",
+   "shear to 100 + uniaxial to 10"
+  ],
+  [
+   "ePTT",
+   "shear to 100 + uniaxial to 30"
+  ]
+ ]
+}

@@ -248,7 +248,7 @@ def fig_certificate():
         f = lambda t, y: [sum(x * y[0] ** TERMS[c_][0] * (3.0 * np.cos(t)) ** TERMS[c_][1] for c_, x in zip(cols, xi))]
         sol = solve_ivp(f, (0, 16 * np.pi), [0.0], method="LSODA", t_eval=np.linspace(8 * np.pi, 16 * np.pi, 600), rtol=1e-7)
         ax.plot(3.0 * np.cos(sol.t), sol.y[0], color=c, lw=1.1, label=rf"learned, $k={k}$")
-    ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"$\sigma$ (Pa)"); ax.legend(loc="upper left")
+    ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"polymer $\sigma_p$ (Pa)"); ax.legend(loc="upper left")
     ax.set_title("training data (LAOS, 2% noise)", loc="right", fontsize=7, color=GREY); panel(ax, "b")
     ax = axs[1, 0]; gd = np.array(d["gds"])
     ax.axvspan(gd[0], 3.0, color="#f0f0f0", lw=0)
@@ -256,13 +256,12 @@ def fig_certificate():
     for k, c in show:
         ax.plot(gd, Mk[k]["flow"], "-" if Mk[k]["monotonic"] else "--", color=c, label=rf"$k={k}$" + ("" if Mk[k]["monotonic"] else " (non-monotonic)"))
     ax.text(1.3e-2, 20, "training range", fontsize=6.5, color=GREY)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(5e-3, 60); ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"steady $\sigma$ (Pa)")
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylim(5e-3, 60); ax.set_xlabel(r"$\dot{\gamma}$ (s$^{-1}$)"); ax.set_ylabel(r"steady $\sigma_p$ (Pa)")
     ax.legend(loc="lower right", fontsize=6.5); panel(ax, "c"); logminor(ax)
     # (d) start-up shear at lam*gdot = 100 as a log-log stress-strain curve; negative stresses are plotted as -sigma (dashed)
     ax = axs[1, 1]; gdt = 100.0; tt = np.logspace(-8, np.log10(20.0), 600); tt[-1] = 20.0
     tau = M.integrate("giesekus", dict(lam=1.0, eta_p=0.9, eta_s=0.1, alpha=0.3), lambda t_: M.shear_L(gdt), tt)
-    ax.plot(gdt * tt, tau[:, 0, 1] + 0.1 * gdt, color=K, lw=1.8, label="Giesekus, total")
-    ax.plot(gdt * tt, tau[:, 0, 1], ":", color=K, lw=1.4, label="Giesekus, polymer")
+    ax.plot(gdt * tt, tau[:, 0, 1], color=K, lw=1.8, label="Giesekus (truth)")
     for k, c in show:
         cols, xi = Mk[k]["cols"], np.array(Mk[k]["xi"])
         f = lambda t_, y: [sum(x * y[0] ** TERMS[c_][0] * gdt ** TERMS[c_][1] for c_, x in zip(cols, xi))]
@@ -273,11 +272,11 @@ def fig_certificate():
             ax.plot(g, np.abs(s_), "-", color=c, label=rf"$k={k}$ (diverges)")
             ax.plot(g[-1], abs(s_[-1]), "x", color=c, ms=5, mew=1.2)
         elif s_[-1] < 0:
-            ax.plot(g, -s_, "--", color=c, label=rf"$k={k}$, $-\sigma$ (negative)")
+            ax.plot(g, -s_, "--", color=c, label=rf"$k={k}$, $-\sigma_p$ (negative)")
         else:
             ax.plot(g, s_, "-", color=c, label=rf"$k={k}$")
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(1e-5, 2e3); ax.set_ylim(3e-3, 100)
-    ax.set_xlabel(r"strain $\gamma = \dot\gamma t$"); ax.set_ylabel(r"$|\sigma|$ (Pa)"); logminor(ax)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(1e-3, 2e3); ax.set_ylim(1e-2, 200)
+    ax.set_xlabel(r"strain $\gamma = \dot\gamma t$"); ax.set_ylabel(r"$|\sigma_p|$ (Pa)"); logminor(ax)
     ax.legend(loc="lower right", fontsize=6.3, labelspacing=0.2, handlelength=1.6, borderaxespad=0.2)
     ax.set_title(r"start-up, $\lambda\dot{\gamma}=100$ (not in training)", loc="right", fontsize=7, color="#555555")
     panel(ax, "d")
@@ -550,10 +549,10 @@ def fig_gain_concept():
     panel(c, "c"); logminor(c)
     save(fig, OUT("fig_gain_concept"))
 
-# The eight figures of the Perspective, in order (Figs. 1-8)
+# The figures of the Perspective (protocols: the protocol comparison added in revision)
 ALL = dict(km=fig_km, worked=fig_worked, reach_schematic=fig_reach_schematic, reach=results_figs.fig_reach,
            gain_schematic=fig_gain_schematic, gainmap=results_figs.fig_gainmap, artifacts=fig_artifacts,
-           certificate=fig_certificate)
+           certificate=fig_certificate, protocols=results_figs.fig_protocols)
 if __name__ == "__main__":
     os.chdir(WE)          # data files and helper modules live in worked_example/
     for n in (sys.argv[1:] or ALL):
