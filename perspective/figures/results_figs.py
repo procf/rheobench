@@ -56,17 +56,16 @@ def fig_reach():
     clean(a); panel(a, "a", x=-0.17)
 
     # ---------------- (b)
-    X, Y, E, RJ = [], [], [], []
+    X, Y, E = [], [], []
     for ref in ("Giesekus", "FENE-P", "ePTT"):
         for t, R in d["reach"][ref].items():
             w = worst(ref, t)
-            if w is None:
-                RJ.append(WT / R); continue
+            if w is None: continue
             X += list(WT / R); Y += list(w); E += ["uniaxial" in t] * len(w)
     X, Y, E = np.array(X), np.array(Y), np.array(E); ok = np.isfinite(Y)
     b.axvspan(1e-2, 1, color=REACH_TINT, lw=0, zorder=0)
-    b.text(0.88, 0.975, "within reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=BLUE, ha="right", va="top")
-    b.text(1.14, 0.975, "beyond reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=GREY, ha="left", va="top")
+    b.text(0.88, 1.015, "within reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=BLUE, ha="right", va="bottom")
+    b.text(1.14, 1.015, "beyond reach", transform=matplotlib.transforms.blended_transform_factory(b.transData, b.transAxes), fontsize=6.8, color=GREY, ha="left", va="bottom")
     b.scatter(X[ok & ~E], Y[ok & ~E], s=10, marker="o", facecolor="none", edgecolor="#9a9a9a", lw=0.6, zorder=2, label="shear only")
     b.scatter(X[ok & E], Y[ok & E], s=13, marker="^", facecolor=VERM, edgecolor="white", lw=0.3, alpha=0.9, zorder=3, label="shear + uniaxial")
     edges = np.logspace(-2, 3.5, 12)
@@ -83,20 +82,10 @@ def fig_reach():
     b.plot(xx, np.exp(p[1]) * xx ** p[0], color=BLUE, lw=1.0, ls=(0, (5, 2.5)), zorder=4, label=rf"fit, shear only, $\mathcal{{R}}>1$: $\propto\mathcal{{R}}^{{{p[0]:.2f}}}$")
     print("Fig4b fit (shear only, R>1):", p[0], m.sum())
     b.plot([1, 1], [1, 100], color=K, lw=0.6, ls=":", zorder=1)
-    # training sets that reject every incorrect candidate form (no admissible alternative), at a factor of 1
-    xr = np.concatenate(RJ) if RJ else np.array([])
-    # sets with no surviving alternative have no worst-case error: show them in a strip above the axis, not at 1
-    st = b.inset_axes([0, 1.03, 1, 0.09], sharex=b)
-    st.plot(xr, np.zeros_like(xr), "D", color=GREEN, ms=3.2, mec="white", mew=0.4, zorder=6)
-    st.set_ylim(-1, 1); st.set_yticks([]); st.set_facecolor("#f4f4f4")
-    st.tick_params(axis="x", which="both", bottom=False, top=False, labelbottom=False)
-    for sp in st.spines.values(): sp.set_visible(False)
-    st.text(0.985, 0.5, "no alternative left", transform=st.transAxes, fontsize=6.3, color=GREEN, va="center", ha="right")
-    b.plot([], [], "D", color=GREEN, ms=3.2, mec="white", mew=0.4, ls="", label="no alternative left (strip above)")
     b.set_xscale("log"); b.set_yscale("log"); b.set_xlim(1e-2, 3e3); b.set_ylim(1, 100)
     factor_axis(b, "y", [1, 3, 10, 30, 100]); logminor(b, "x")
     b.set_xlabel(r"reach ratio $\mathcal{R} = \mathrm{Wi}_t/\mathrm{Wi}_s$"); b.set_ylabel("worst-case error factor")
-    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")] + [l.index("no alternative left (strip above)")]
+    h, l = b.get_legend_handles_labels(); order = [l.index(x) for x in ("shear only", "shear + uniaxial", "median, shear only", "IQR, shear only", "median, shear + uniaxial")] + [i for i, x in enumerate(l) if x.startswith("fit")]
     b.legend([h[i] for i in order], [l[i] for i in order], loc="upper left", bbox_to_anchor=(-0.02, -0.22), ncol=2, columnspacing=0.8, title="training data", title_fontsize=6.5, alignment="left", fontsize=6.3, handlelength=1.6, borderaxespad=0.1)
     clean(b); panel(b, "b", x=-0.17)
     save(fig, os.path.join(HERE, "fig_reach"))
@@ -159,13 +148,11 @@ def fig_gainmap():
 
 
 def fig_protocols():
-    """What each kind of training data adds, for the three reference fluids at lam*edot = 100.
-    (a) Worst-case error in eta_E among the alternative forms that survive the 0.15 cutoff; sets that reject
-    every alternative have no surviving model and are shown in a separate column, not on the error axis.
-    (b) Number of alternative forms that survive, out of those fitted. Same family, cutoff, and exclusions as Figs. 4 and 6."""
+    """Worst-case error in uniaxial extension at lam*edot = 100 for training protocols grouped by what they add:
+    stretch, flow type, a stress component, or deformation history. A fluid for which every alternative form is
+    rejected has no symbol in that row and is named at the end of the row. Same family, cutoff, and exclusions as Figs. 4 and 6."""
     fam = J("family_results.json") + J("expshear_family_E1_E2.json") + J("expshear_family_E3_S3.json") + J("superposition_family.json")
     cons = J("superposition_family_cons.json")
-    skipped = [o for o in J("superposition_skipped.json") if "misfit" in o]   # fits that converged but whose extension failed
     rows = [("standard rheometer data", None),
             (r"SAOS, $\eta$, $N_1$ ($\lambda\dot\gamma\leq10^2$)", ("T1 rheometer (SAOS + eta + N1)", fam)),
             ("more stretch", None),
@@ -182,52 +169,33 @@ def fig_protocols():
             (r"+ orthogonal superposition", ("O1 + OSP (Wi = 1, 10, 100)", fam)),
             (r"+ parallel superposition", ("P1 + PSP (Wi = 1, 10, 100)", fam)),
             (r"+ parallel superposition, small moduli down-weighted", ("P1 + PSP (Wi = 1, 10, 100)", cons))]
-    refs = [("Giesekus", BLUE, "o", -0.22), ("FENE-P", ORANGE, "s", 0.0), ("ePTT", VERM, "^", 0.22)]
-    fig = plt.figure(figsize=(COL2, 3.6))
-    a = fig.add_axes([0.335, 0.11, 0.36, 0.78]); nn = fig.add_axes([0.705, 0.11, 0.06, 0.78], sharey=a)
-    b = fig.add_axes([0.80, 0.11, 0.17, 0.78], sharey=a)
-    y, ticks, labs, heads = 0.0, [], [], []
+    refs = [("Giesekus", BLUE, "o", -0.2), ("FENE-P", ORANGE, "s", 0.0), ("ePTT", VERM, "^", 0.2)]
+    names = {"Giesekus": "Giesekus", "FENE-P": "FENE-P", "ePTT": "PTT"}
+    fig, a = plt.subplots(figsize=(COL2, 3.4))
+    fig.subplots_adjust(left=0.33, right=0.80, bottom=0.12, top=0.92)
+    y, ticks, labs = 0.0, [], []
     for lab, spec in rows:
         if spec is None:
-            y -= 0.35; heads.append((y, lab)); y -= 0.75
+            y -= 0.35; a.text(-0.012, y, lab, transform=matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData),
+                              fontsize=7, color=GREY, style="italic", va="center", ha="right"); y -= 0.75
             continue
-        train, src = spec
+        train, src = spec; rej = []
         for ref, c, mk, dy in refs:
-            alt = [o for o in src + (skipped if src is fam else []) if o["ref"] == ref and o["train"] == train
-                   and o["cand"] != ref and not (ref == "FENE-P" and o["cand"] == "lPTT")]
-            seen = {}
-            for o in alt:   # one entry per candidate form (a skipped record duplicates a failed fit)
-                seen[o["cand"]] = min(seen.get(o["cand"], 9.9), o["misfit"])
-            acc = [o for o in alt if o["misfit"] <= 0.15 and "err_uni" in o]
+            acc = [o for o in src if o["ref"] == ref and o["train"] == train and o["misfit"] <= 0.15
+                   and not (ref == "FENE-P" and o["cand"] == "lPTT") and o["cand"] != ref]
             if acc:
                 a.plot(np.exp(max(abs(o["err_uni"][4]) for o in acc)), y + dy, mk, color=c, ms=4.6, mec="white", mew=0.4, zorder=3)
             else:
-                nn.plot(dy, y + dy, mk, color=c, mfc="white", ms=4.6, mew=1.0, zorder=3)
-            nsurv, ntest = sum(v <= 0.15 for v in seen.values()), len(seen)
-            bx = {"Giesekus": 0, "FENE-P": 1, "ePTT": 2}[ref]
-            b.text(bx, y, f"{nsurv}/{ntest}", color=c, ha="center", va="center", fontsize=7.2,
-                   fontweight="bold" if nsurv == 0 else "normal")
+                rej.append(names[ref])
+        if rej:
+            a.text(1.015, y, "all rejected: " + ", ".join(rej), transform=matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData),
+                   fontsize=6.8, color=GREY, va="center", ha="left")
         ticks.append(y); labs.append(lab); y -= 1.0
-    for ax in (a, nn, b):
-        for yy, _ in heads:
-            ax.axhline(yy - 0.2, color="#e6e6e6", lw=0.6, zorder=0)
-    for yy, lab in heads:
-        a.text(-0.012, yy, lab, transform=matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData),
-               fontsize=7, color=GREY, style="italic", va="center", ha="right")
     a.set_yticks(ticks); a.set_yticklabels(labs, fontsize=7.2); a.set_ylim(y + 0.45, 0.1)
     a.set_xscale("log"); a.set_xlim(1, 30); factor_axis(a, "x", [1, 2, 3, 5, 10, 20, 30])
     a.axvline(2, color="#cccccc", lw=0.6, ls=(0, (4, 3)), zorder=0)
-    a.set_xlabel(r"worst-case error in $\eta_E$ at $\lambda\dot\epsilon=100$ (surviving alternatives)")
-    a.tick_params(axis="y", length=0); clean(a); panel(a, "a", x=-0.02, y=1.015)
-    nn.set_xlim(-0.5, 0.5); nn.set_xticks([]); nn.tick_params(axis="y", left=False, right=False, labelleft=False)
-    for sp in ("top", "right", "left"): nn.spines[sp].set_visible(False)
-    nn.set_xlabel("none\nleft", fontsize=7, labelpad=4, linespacing=1.0); nn.set_facecolor("#f6f6f6")
-    b.set_xlim(-0.6, 2.6); b.set_xticks([0, 1, 2]); b.tick_params(axis="both", length=0, labelleft=False, right=False)
-    b.set_xticklabels([]); b.set_xlabel("surviving / fitted")
-    for sp in ("top", "right", "left", "bottom"): b.spines[sp].set_visible(False)
-    for bx, (_, c, mk, _) in enumerate(refs):
-        b.plot(bx, 0.05, mk, color=c, ms=4.6, mec="white", mew=0.4, clip_on=False)
-    panel(b, "b", x=0.0, y=1.015)
+    a.set_xlabel(r"worst-case error factor in $\eta_E$ at $\lambda\dot\epsilon=100$")
+    a.tick_params(axis="y", length=0); clean(a)
     hs = [plt.Line2D([], [], ls="", marker=mk, color=c, ms=4.6, mec="white", mew=0.4) for _, c, mk, _ in refs]
-    fig.legend(hs, [r + " reference" for r, *_ in refs], loc="upper center", bbox_to_anchor=(0.6, 1.0), ncol=3, fontsize=7.2, columnspacing=1.6, handletextpad=0.3)
+    a.legend(hs, [r + " reference" for r, *_ in refs], loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=7.2, columnspacing=1.6, handletextpad=0.3)
     save(fig, os.path.join(HERE, "fig_protocols"))
