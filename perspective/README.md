@@ -25,7 +25,7 @@ All reference fluids are homogeneous-flow models integrated with LSODA (`models.
 | 2 | Worked example: Giesekus fluid and fitted exponential PTT model | `make_paper_figures.fig_worked` | `results.json` | `fisher.py` |
 | 3 | Stretch-reach schematic | `schematic_figs.fig_reach_schematic` | (schematic) | |
 | 4 | Stretch reach against worst-case error | `results_figs.fig_reach` | `reach.json` | `reach.py` |
-| 5 | Structural gain for the Giesekus fluid: admissible models in training and extension, and which added measurement removes which model | `schematic_figs.fig_gain_schematic` | `gain_curves.json`, `family_results.json`, `expshear_family_E3_S3.json`, `superposition_family.json` | `gain_curves.py` (evaluates the fits of `family.py`, `expshear_family.py`, `superposition_compare.py`) |
+| 5 | Structural-gain schematic | `schematic_figs.fig_gain_schematic` | numbers from `gain.json` | `gain.py` |
 | 6 | Where rheometer data determine the response | `results_figs.fig_gainmap` | `gainmap.json`, `family_results.json` | `gainmap.py`, `family.py` |
 | 7 | What each kind of data adds (stretch, flow type, stress component, deformation history) | `results_figs.fig_protocols` | `family_results.json`, `expshear_family_E1_E2.json`, `expshear_family_E3_S3.json`, `superposition_family.json`, `superposition_family_cons.json` | `family.py`, `expshear_family.py`, `superposition_compare.py` |
 | 8 | Artifacts exam items | `make_paper_figures.fig_artifacts` | computed in the function | see also `../benchmark/artifacts.py` |
