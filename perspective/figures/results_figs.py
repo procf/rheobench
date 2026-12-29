@@ -153,14 +153,17 @@ def fig_gainmap():
 
 
 def fig_protocols():
-    """Worst-case error in uniaxial extension at lam*edot = 100 for training protocols grouped by what they add:
-    stretch, flow type, or deformation history. Same family, cutoff, and exclusions as Figs. 4 and 6."""
+    """What each kind of training data adds, for the three reference fluids at lam*edot = 100.
+    (a) Worst-case error in eta_E among the alternative forms that survive the 0.15 cutoff; sets that reject
+    every alternative have no surviving model and are shown in a separate column, not on the error axis.
+    (b) Number of alternative forms that survive, out of those fitted. Same family, cutoff, and exclusions as Figs. 4 and 6."""
     fam = J("family_results.json") + J("expshear_family_E1_E2.json") + J("expshear_family_E3_S3.json") + J("superposition_family.json")
     cons = J("superposition_family_cons.json")
+    skipped = [o for o in J("superposition_skipped.json") if "misfit" in o]   # fits that converged but whose extension failed
     rows = [("standard rheometer data", None),
             (r"SAOS, $\eta$, $N_1$ ($\lambda\dot\gamma\leq10^2$)", ("T1 rheometer (SAOS + eta + N1)", fam)),
             ("more stretch", None),
-            (r"shear to $\lambda\dot\gamma=10^3$", ("S3 control: steady shear to Wi = 1000", fam)),
+            (r"steady shear only, to $\lambda\dot\gamma=10^3$", ("S3 control: steady shear to Wi = 1000", fam)),
             ("another flow type", None),
             (r"+ uniaxial start-up ($\lambda\dot\epsilon\leq3$)", ("T4 + uniaxial start-up (lam*edot <= 3)", fam)),
             (r"+ planar mixed flows", ("T5 + flow cell (planar mixed flows)", fam)),
@@ -172,31 +175,53 @@ def fig_protocols():
             (r"+ exponential shear, $\lambda\alpha=3, 10$", ("E3 + exponential shear (lam*a = 3, 10)", fam)),
             (r"+ orthogonal superposition", ("O1 + OSP (Wi = 1, 10, 100)", fam)),
             (r"+ parallel superposition", ("P1 + PSP (Wi = 1, 10, 100)", fam)),
-            (r"   same, moduli $<0.1$ Pa down-weighted", ("P1 + PSP (Wi = 1, 10, 100)", cons))]
-    refs = [("Giesekus", BLUE, "o", -0.18), ("FENE-P", ORANGE, "s", 0.0), ("ePTT", VERM, "^", 0.18)]
-    fig, ax = plt.subplots(figsize=(COL1, 4.8))
-    y, ticks, labs = 0.0, [], []
+            (r"+ parallel superposition, small moduli down-weighted", ("P1 + PSP (Wi = 1, 10, 100)", cons))]
+    refs = [("Giesekus", BLUE, "o", -0.22), ("FENE-P", ORANGE, "s", 0.0), ("ePTT", VERM, "^", 0.22)]
+    fig = plt.figure(figsize=(COL2, 3.6))
+    a = fig.add_axes([0.335, 0.11, 0.36, 0.78]); nn = fig.add_axes([0.705, 0.11, 0.06, 0.78], sharey=a)
+    b = fig.add_axes([0.80, 0.11, 0.17, 0.78], sharey=a)
+    y, ticks, labs, heads = 0.0, [], [], []
     for lab, spec in rows:
         if spec is None:
-            y -= 0.5; ax.text(-0.03, y, lab, fontsize=6.6, color=GREY, style="italic", va="center", ha="right",
-                              transform=matplotlib.transforms.blended_transform_factory(ax.transAxes, ax.transData)); y -= 0.6
+            y -= 0.35; heads.append((y, lab)); y -= 0.75
             continue
         train, src = spec
         for ref, c, mk, dy in refs:
-            acc = [o for o in src if o["ref"] == ref and o["train"] == train and o["misfit"] <= 0.15
-                   and not (ref == "FENE-P" and o["cand"] == "lPTT") and o["cand"] != ref]
+            alt = [o for o in src + (skipped if src is fam else []) if o["ref"] == ref and o["train"] == train
+                   and o["cand"] != ref and not (ref == "FENE-P" and o["cand"] == "lPTT")]
+            seen = {}
+            for o in alt:   # one entry per candidate form (a skipped record duplicates a failed fit)
+                seen[o["cand"]] = min(seen.get(o["cand"], 9.9), o["misfit"])
+            acc = [o for o in alt if o["misfit"] <= 0.15 and "err_uni" in o]
             if acc:
-                ax.plot(np.exp(max(abs(o["err_uni"][4]) for o in acc)), y + dy, mk, color=c, ms=4.2, mec="white", mew=0.4, zorder=3)
+                a.plot(np.exp(max(abs(o["err_uni"][4]) for o in acc)), y + dy, mk, color=c, ms=4.6, mec="white", mew=0.4, zorder=3)
             else:
-                ax.plot(1.0, y + dy, mk, color=c, mfc="white", ms=4.2, mew=0.9, clip_on=False, zorder=4)
+                nn.plot(dy, y + dy, mk, color=c, mfc="white", ms=4.6, mew=1.0, zorder=3)
+            nsurv, ntest = sum(v <= 0.15 for v in seen.values()), len(seen)
+            bx = {"Giesekus": 0, "FENE-P": 1, "ePTT": 2}[ref]
+            b.text(bx, y, f"{nsurv}/{ntest}", color=c, ha="center", va="center", fontsize=7.2,
+                   fontweight="bold" if nsurv == 0 else "normal")
         ticks.append(y); labs.append(lab); y -= 1.0
-    ax.set_yticks(ticks); ax.set_yticklabels(labs, fontsize=6.6); ax.set_ylim(y + 0.4, 0.2)
-    ax.set_xscale("log"); ax.set_xlim(1, 30); factor_axis(ax, "x", [1, 2, 3, 5, 10, 20, 30])
-    ax.axvline(2, color=LIGHT, lw=0.6, ls=(0, (4, 3)), zorder=0)
-    ax.set_xlabel(r"worst-case error factor in $\eta_E$ at $\lambda\dot\epsilon=100$")
-    for ref, c, mk, _ in refs:
-        ax.plot([], [], mk, color=c, ms=4.2, mec="white", mew=0.4, label=ref + " reference")
-    ax.plot([], [], "o", color=GREY, mfc="white", ms=4.2, mew=0.9, label="open: every incorrect form rejected")
-    ax.legend(loc="upper left", bbox_to_anchor=(-0.02, -0.13), ncol=2, fontsize=6.2, handletextpad=0.3, columnspacing=0.8, borderaxespad=0.0)
-    ax.yaxis.set_ticks_position("none"); clean(ax)
+    for ax in (a, nn, b):
+        for yy, _ in heads:
+            ax.axhline(yy - 0.2, color="#e6e6e6", lw=0.6, zorder=0)
+    for yy, lab in heads:
+        a.text(-0.012, yy, lab, transform=matplotlib.transforms.blended_transform_factory(a.transAxes, a.transData),
+               fontsize=7, color=GREY, style="italic", va="center", ha="right")
+    a.set_yticks(ticks); a.set_yticklabels(labs, fontsize=7.2); a.set_ylim(y + 0.45, 0.1)
+    a.set_xscale("log"); a.set_xlim(1, 30); factor_axis(a, "x", [1, 2, 3, 5, 10, 20, 30])
+    a.axvline(2, color="#cccccc", lw=0.6, ls=(0, (4, 3)), zorder=0)
+    a.set_xlabel(r"worst-case error in $\eta_E$ at $\lambda\dot\epsilon=100$ (surviving alternatives)")
+    a.tick_params(axis="y", length=0); clean(a); panel(a, "a", x=-0.02, y=1.015)
+    nn.set_xlim(-0.5, 0.5); nn.set_xticks([]); nn.tick_params(axis="y", left=False, right=False, labelleft=False)
+    for sp in ("top", "right", "left"): nn.spines[sp].set_visible(False)
+    nn.set_xlabel("none\nleft", fontsize=7, labelpad=4, linespacing=1.0); nn.set_facecolor("#f6f6f6")
+    b.set_xlim(-0.6, 2.6); b.set_xticks([0, 1, 2]); b.tick_params(axis="both", length=0, labelleft=False, right=False)
+    b.set_xticklabels([]); b.set_xlabel("surviving / fitted")
+    for sp in ("top", "right", "left", "bottom"): b.spines[sp].set_visible(False)
+    for bx, (_, c, mk, _) in enumerate(refs):
+        b.plot(bx, 0.05, mk, color=c, ms=4.6, mec="white", mew=0.4, clip_on=False)
+    panel(b, "b", x=0.0, y=1.015)
+    hs = [plt.Line2D([], [], ls="", marker=mk, color=c, ms=4.6, mec="white", mew=0.4) for _, c, mk, _ in refs]
+    fig.legend(hs, [r + " reference" for r, *_ in refs], loc="upper center", bbox_to_anchor=(0.6, 1.0), ncol=3, fontsize=7.2, columnspacing=1.6, handletextpad=0.3)
     save(fig, os.path.join(HERE, "fig_protocols"))
